@@ -33,7 +33,7 @@ func (*expFunction) Definition(_ context.Context, _ function.DefinitionRequest, 
 		Parameters: []function.Parameter{
 			function.NumberParameter{
 				Name:        "number",
-				Description: "Input number parameter for determining the base-e exponential.",
+				Description: "Input number parameter for determining the base-e exponential. This value cannot be greater than approximately 709.78 since the result exceeds the maximum float64 value.",
 			},
 		},
 		Return: function.Float64Return{},
@@ -61,6 +61,12 @@ func (*expFunction) Run(ctx context.Context, req function.RunRequest, resp *func
 	// determine base e exponential
 	exponential := math.Exp(float)
 	ctx = tflog.SetField(ctx, "exp: exponential", exponential)
+
+	// validate that the exponential did not overflow float64
+	if math.IsInf(exponential, 0) {
+		resp.Error = function.NewFuncError("exp: result exceeds maximum float64 value")
+		return
+	}
 
 	// store the result as a float64
 	resp.Error = resp.Result.Set(ctx, &exponential)

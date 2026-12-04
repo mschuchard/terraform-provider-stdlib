@@ -2,6 +2,7 @@ package slicefunc
 
 import (
 	"context"
+	"math"
 
 	"github.com/hashicorp/terraform-plugin-framework/function"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -33,7 +34,7 @@ func (*productFunction) Definition(_ context.Context, _ function.DefinitionReque
 			function.SetParameter{
 				ElementType: types.Float64Type,
 				Name:        "set",
-				Description: "Input set parameter for determining the product. The set must contain at least one element.",
+				Description: "Input set parameter for determining the product. The set must contain at least one element. The resulting product and any intermediate products cannot exceed the maximum float64 value.",
 			},
 		},
 		Return: function.Float64Return{},
@@ -61,6 +62,12 @@ func (*productFunction) Run(ctx context.Context, req function.RunRequest, resp *
 	product := 1.0
 	for _, elem := range set {
 		product *= elem
+	}
+
+	// validate that the product did not overflow float64 (an intermediate overflow multiplied by zero yields NaN instead of infinity)
+	if math.IsInf(product, 0) || math.IsNaN(product) {
+		resp.Error = function.NewFuncError("product: result exceeds maximum float64 value")
+		return
 	}
 
 	// store the result as a float

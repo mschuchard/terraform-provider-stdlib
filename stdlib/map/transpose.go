@@ -30,7 +30,7 @@ func (*transposeFunction) Metadata(_ context.Context, req function.MetadataReque
 func (*transposeFunction) Definition(_ context.Context, _ function.DefinitionRequest, resp *function.DefinitionResponse) {
 	resp.Definition = function.Definition{
 		Summary:             "Transpose keys and values of a single-level map of strings.",
-		MarkdownDescription: "Return a map of key value pairs where the keys and values are swapped. The input map must be single-level and contain string type values. This is analogous to the core function `transpose`, but for `map(string)` instead of `map(list(string))`. If a value is repeated in the input map, then the return will contain only the last occurrence by standard Terraform lexicographical ordering. A warning is emitted in this situation.",
+		MarkdownDescription: "Return a map of key value pairs where the keys and values are swapped. The input map must be single-level and contain string type values. This is analogous to the core function `transpose`, but for `map(string)` instead of `map(list(string))`. If a value is repeated in the input map, then the return will contain only the last occurrence by standard Terraform lexicographical ordering. A warning is written to the provider log in this situation (visible only when `TF_LOG` is set), and is not displayed as a Terraform diagnostic.",
 		Parameters: []function.Parameter{
 			function.MapParameter{
 				ElementType: types.StringType,

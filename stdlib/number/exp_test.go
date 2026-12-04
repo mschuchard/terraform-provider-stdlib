@@ -42,6 +42,15 @@ func TestExpFunction(test *testing.T) {
 				Error:  function.NewArgumentFuncError(0, "exp: input number is beyond the limits of float64"),
 			},
 		},
+		"result-overflow": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.Float64Value(710)}),
+			},
+			Expected: function.RunResponse{
+				Result: resultData,
+				Error:  function.NewFuncError("exp: result exceeds maximum float64 value"),
+			},
+		},
 	}
 
 	util.UnitTests(testCases, resultData, numberfunc.NewExpFunction(), test)

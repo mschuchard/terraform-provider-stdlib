@@ -2,6 +2,7 @@ package slicefunc
 
 import (
 	"context"
+	"math"
 
 	"github.com/hashicorp/terraform-plugin-framework/function"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -33,7 +34,7 @@ func (*meanFunction) Definition(_ context.Context, _ function.DefinitionRequest,
 			function.ListParameter{
 				ElementType: types.Float64Type,
 				Name:        "list",
-				Description: "Input list parameter for determining the mean.",
+				Description: "Input list parameter for determining the mean. The sum of the elements cannot exceed the maximum float64 value.",
 			},
 		},
 		Return: function.Float64Return{},
@@ -61,6 +62,12 @@ func (*meanFunction) Run(ctx context.Context, req function.RunRequest, resp *fun
 	var mean float64
 	for _, elem := range list {
 		mean += elem
+	}
+
+	// validate that the sum of the elements did not overflow float64
+	if math.IsInf(mean, 0) {
+		resp.Error = function.NewFuncError("mean: sum of list elements exceeds maximum float64 value")
+		return
 	}
 	mean /= float64(len(list))
 

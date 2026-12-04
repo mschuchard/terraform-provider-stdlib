@@ -1,6 +1,7 @@
 package slicefunc_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -34,6 +35,17 @@ func TestMeanFunction(test *testing.T) {
 			},
 			Expected: function.RunResponse{
 				Error:  function.NewArgumentFuncError(0, "mean: list parameter length must be at least 1"),
+				Result: resultData,
+			},
+		},
+		"sum-overflow": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.ListValueMust(types.Float64Type, []attr.Value{types.Float64Value(math.MaxFloat64), types.Float64Value(math.MaxFloat64)}),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewFuncError("mean: sum of list elements exceeds maximum float64 value"),
 				Result: resultData,
 			},
 		},

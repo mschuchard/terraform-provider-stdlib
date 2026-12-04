@@ -1,6 +1,7 @@
 package slicefunc_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -54,6 +55,28 @@ func TestProductFunction(test *testing.T) {
 			},
 			Expected: function.RunResponse{
 				Error:  function.NewArgumentFuncError(0, "product: set parameter length must be at least 1"),
+				Result: resultData,
+			},
+		},
+		"overflow": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.SetValueMust(types.Float64Type, []attr.Value{types.Float64Value(math.MaxFloat64), types.Float64Value(2)}),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewFuncError("product: result exceeds maximum float64 value"),
+				Result: resultData,
+			},
+		},
+		"overflow-then-zero": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.SetValueMust(types.Float64Type, []attr.Value{types.Float64Value(-math.MaxFloat64), types.Float64Value(-2), types.Float64Value(0)}),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewFuncError("product: result exceeds maximum float64 value"),
 				Result: resultData,
 			},
 		},
