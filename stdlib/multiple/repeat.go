@@ -2,6 +2,7 @@ package multiple
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -13,6 +14,9 @@ import (
 
 // ensure the implementation satisfies the expected interfaces
 var _ function.Function = &repeatFunction{}
+
+// maximum number of bytes (string) or elements (list and tuple) in the repeated result, because strings.Repeat and slices.Repeat allocate the entire result immediately
+const maxRepeatLength = 1 << 20
 
 // helper pseudo-constructor to simplify provider server and testing implementation
 func NewRepeatFunction() function.Function {
@@ -39,7 +43,7 @@ func (*repeatFunction) Definition(_ context.Context, _ function.DefinitionReques
 			},
 			function.Int32Parameter{
 				Name:        "count",
-				Description: "Number of times to repeat the input list or string. This cannot be a negative number.",
+				Description: "Number of times to repeat the input list or string. This cannot be a negative number, and the repeated result cannot exceed 1048576 bytes (string) or elements (list and tuple).",
 			},
 		},
 		Return: function.DynamicReturn{},
@@ -86,6 +90,12 @@ func (*repeatFunction) Run(ctx context.Context, req function.RunRequest, resp *f
 	var repeated types.Dynamic
 	// check if string type
 	if stringValue, ok := repeaterValue.(types.String); ok {
+		// validate the length of the result
+		if exceedsMaxRepeatLength(len(stringValue.ValueString()), count) {
+			resp.Error = function.NewArgumentFuncError(1, fmt.Sprintf("repeat: repeated result length cannot exceed %d", maxRepeatLength))
+			return
+		}
+
 		// repeat the string value
 		repeatedString := strings.Repeat(stringValue.ValueString(), count)
 
@@ -102,6 +112,12 @@ func (*repeatFunction) Run(ctx context.Context, req function.RunRequest, resp *f
 			return
 		}
 
+		// validate the length of the result
+		if exceedsMaxRepeatLength(len(listValue), count) {
+			resp.Error = function.NewArgumentFuncError(1, fmt.Sprintf("repeat: repeated result length cannot exceed %d", maxRepeatLength))
+			return
+		}
+
 		// repeat the slice value
 		repeatedList := slices.Repeat(listValue, count)
 
@@ -115,6 +131,12 @@ func (*repeatFunction) Run(ctx context.Context, req function.RunRequest, resp *f
 		// convert to dynamic type
 		repeated = types.DynamicValue(repeatedTFList)
 	} else if tuple, ok := repeaterValue.(types.Tuple); ok { // check if tuple type
+		// validate the length of the result
+		if exceedsMaxRepeatLength(len(tuple.Elements()), count) {
+			resp.Error = function.NewArgumentFuncError(1, fmt.Sprintf("repeat: repeated result length cannot exceed %d", maxRepeatLength))
+			return
+		}
+
 		// repeat the element types and the elements together, because the tuple type encodes both the length and the type of each element
 		repeatedElementTypes := slices.Repeat(tuple.ElementTypes(ctx), count)
 		repeatedElements := slices.Repeat(tuple.Elements(), count)
@@ -141,4 +163,9 @@ func (*repeatFunction) Run(ctx context.Context, req function.RunRequest, resp *f
 
 	ctx = tflog.SetField(ctx, "repeat: repeated", repeated)
 	tflog.Debug(ctx, "repeat: successful return", map[string]any{"success": true})
+}
+
+// determine whether repeating an input of the specified length the specified number of times exceeds the maximum length (division avoids overflow of the product)
+func exceedsMaxRepeatLength(length, count int) bool {
+	return length > 0 && count > maxRepeatLength/length
 }

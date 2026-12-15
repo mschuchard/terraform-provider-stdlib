@@ -1,8 +1,11 @@
 ### 2.4.2 (Next)
 - Fix 64-bit integer bound check in `round` and `truncate`.
 - Add overflow check in `factorial` function for input greater than 20.
-- immediately validate input type conversion in `last_element` legacy function.
+- Immediately validate input type conversion in `last_element` legacy function.
 - Return an error in `exp`, `mean`, and `product` functions when the result overflows `float64`.
+- Add check for `combinations` function when the result would overflow.
+- Return error in `repeat` function when the result would exceed 1048576 bytes or elements.
+- Permit empty string input value for `has_key` and `has_value` functions.
 
 ### 2.4.1
 - Ensure `transpose` function respects lexicographical ordering.

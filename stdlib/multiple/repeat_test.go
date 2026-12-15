@@ -1,6 +1,8 @@
 package multiple_test
 
 import (
+	"math"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -129,6 +131,65 @@ func TestRepeatFunction(test *testing.T) {
 			},
 			Expected: function.RunResponse{
 				Error:  function.NewArgumentFuncError(0, "repeat: invalid input parameter type"),
+				Result: resultData,
+			},
+		},
+		"string-at-limit": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.DynamicValue(types.StringValue("a")),
+					types.Int32Value(1 << 20),
+				}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.DynamicValue(types.StringValue(strings.Repeat("a", 1<<20)))),
+			},
+		},
+		"string-over-limit": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.DynamicValue(types.StringValue("a")),
+					types.Int32Value(1<<20 + 1),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewArgumentFuncError(1, "repeat: repeated result length cannot exceed 1048576"),
+				Result: resultData,
+			},
+		},
+		"string-max-count": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.DynamicValue(types.StringValue("pizza")),
+					types.Int32Value(math.MaxInt32),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewArgumentFuncError(1, "repeat: repeated result length cannot exceed 1048576"),
+				Result: resultData,
+			},
+		},
+		"list-over-limit": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.DynamicValue(types.ListValueMust(types.StringType, []attr.Value{types.StringValue("foo"), types.StringValue("bar")})),
+					types.Int32Value(1<<19 + 1),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewArgumentFuncError(1, "repeat: repeated result length cannot exceed 1048576"),
+				Result: resultData,
+			},
+		},
+		"tuple-over-limit": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.DynamicValue(types.TupleValueMust([]attr.Type{types.StringType, types.BoolType}, []attr.Value{types.StringValue("foo"), types.BoolValue(true)})),
+					types.Int32Value(1<<19 + 1),
+				}),
+			},
+			Expected: function.RunResponse{
+				Error:  function.NewArgumentFuncError(1, "repeat: repeated result length cannot exceed 1048576"),
 				Result: resultData,
 			},
 		},

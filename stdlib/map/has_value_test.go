@@ -38,7 +38,7 @@ func TestHasValueFunction(test *testing.T) {
 				Result: function.NewResultData(types.BoolValue(true)),
 			},
 		},
-		"empty-value": {
+		"empty-value-absent": {
 			Request: function.RunRequest{
 				Arguments: function.NewArgumentsData([]attr.Value{
 					types.MapValueMust(types.StringType, map[string]attr.Value{"hello": types.StringValue("world"), "foo": types.StringValue("bar")}),
@@ -46,8 +46,18 @@ func TestHasValueFunction(test *testing.T) {
 				}),
 			},
 			Expected: function.RunResponse{
-				Error:  function.NewArgumentFuncError(1, "has_value: input value parameter must not be empty"),
-				Result: resultData,
+				Result: function.NewResultData(types.BoolValue(false)),
+			},
+		},
+		"empty-value-present": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.MapValueMust(types.StringType, map[string]attr.Value{"hello": types.StringValue("")}),
+					types.StringValue(""),
+				}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.BoolValue(true)),
 			},
 		},
 	}

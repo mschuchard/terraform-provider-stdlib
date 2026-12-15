@@ -2,7 +2,8 @@ package numberfunc
 
 import (
 	"context"
-	"math/big"
+	"math"
+	"math/bits"
 
 	"github.com/hashicorp/terraform-plugin-framework/function"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -74,21 +75,26 @@ func (*combinationsFunction) Run(ctx context.Context, req function.RunRequest, r
 		// in this situation the result is zero and should not be calculated
 		combinations = 0
 	} else {
-		// n!
-		numerator := (&big.Int{}).MulRange(1, numElements)
-		// k!
-		kFact := (&big.Int{}).MulRange(1, selectionSize)
-		// (n-k)!
-		nMinuskFact := (&big.Int{}).MulRange(1, numElements-selectionSize)
-		// k! * (n-k)!
-		denominator := (&big.Int{}).Mul(kFact, nMinuskFact)
-		// n! / (k! * (n-k)!)
-		result := big.NewInt(0).Div(numerator, denominator)
-		if !result.IsInt64() {
-			resp.Error = function.NewFuncError("combinations: result exceeds maximum int64 value")
-			return
+		// use the symmetry C(n, k) == C(n, n-k) to minimize the number of iterations
+		smallerSize := min(selectionSize, numElements-selectionSize)
+
+		// multiplicative form: C(n-k+i, i) == C(n-k+i-1, i-1) * (n-k+i) / i, where every intermediate result is itself a binomial coefficient and therefore the division is exact
+		combinations = 1
+		for index := int64(1); index <= smallerSize; index++ {
+			// the 128-bit product cannot overflow, so the check below detects overflow of the quotient instead
+			high, low := bits.Mul64(uint64(combinations), uint64(numElements-smallerSize+index))
+			if high >= uint64(index) {
+				resp.Error = function.NewFuncError("combinations: result exceeds maximum int64 value")
+				return
+			}
+			quotient, _ := bits.Div64(high, low, uint64(index))
+			// intermediate results never decrease, so exceeding the maximum here means the final result also exceeds it
+			if quotient > math.MaxInt64 {
+				resp.Error = function.NewFuncError("combinations: result exceeds maximum int64 value")
+				return
+			}
+			combinations = int64(quotient)
 		}
-		combinations = result.Int64()
 	}
 
 	ctx = tflog.SetField(ctx, "combinations: combinations", combinations)

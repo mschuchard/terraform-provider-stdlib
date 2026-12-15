@@ -38,7 +38,7 @@ func TestHasKeyFunction(test *testing.T) {
 				Result: function.NewResultData(types.BoolValue(false)),
 			},
 		},
-		"empty-key": {
+		"empty-key-absent": {
 			Request: function.RunRequest{
 				Arguments: function.NewArgumentsData([]attr.Value{
 					types.MapValueMust(types.StringType, map[string]attr.Value{"hello": types.StringValue("world"), "foo": types.StringValue("bar")}),
@@ -46,8 +46,18 @@ func TestHasKeyFunction(test *testing.T) {
 				}),
 			},
 			Expected: function.RunResponse{
-				Error:  function.NewArgumentFuncError(1, "has_key: input key parameter must not be empty"),
-				Result: resultData,
+				Result: function.NewResultData(types.BoolValue(false)),
+			},
+		},
+		"empty-key-present": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{
+					types.MapValueMust(types.StringType, map[string]attr.Value{"": types.StringValue("world")}),
+					types.StringValue(""),
+				}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.BoolValue(true)),
 			},
 		},
 	}
