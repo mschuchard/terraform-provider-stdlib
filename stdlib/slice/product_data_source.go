@@ -3,10 +3,12 @@ package slicefunc
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -76,6 +78,16 @@ func (*productDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	result := 1.0
 	for _, elem := range param {
 		result *= elem
+	}
+
+	// validate result
+	if math.IsInf(result, 0) || math.IsNaN(result) {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("param"),
+			"Invalid Value",
+			"The product of the input set exceeds the maximum float64 value",
+		)
+		return
 	}
 
 	// provide debug logging

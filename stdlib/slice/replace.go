@@ -99,7 +99,7 @@ func (*replaceFunction) Run(ctx context.Context, req function.RunRequest, resp *
 
 	// validate end index is within bounds of slice
 	if endIndex > len(list) {
-		resp.Error = function.ConcatFuncErrors(resp.Error, function.NewArgumentFuncError(3, "replace: The index at which to replace the values added to the length of the replacement values (i.e. 'endIndex') cannot be greater than the length of the list where the values will be replaced as that would be out of range."))
+		resp.Error = function.ConcatFuncErrors(resp.Error, function.NewArgumentFuncError(3, "replace: The index at which to replace the values added to the length of the replacement values (i.e. 'end_index') cannot be greater than the length of the list where the values will be replaced as that would be out of range."))
 	}
 	// rolls up all parameter validation
 	if resp.Error != nil {

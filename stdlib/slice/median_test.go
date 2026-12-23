@@ -47,6 +47,14 @@ func TestMedianFunction(test *testing.T) {
 				Result: resultData,
 			},
 		},
+		"large-values-do-not-overflow": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.ListValueMust(types.Float64Type, []attr.Value{types.Float64Value(1.7e308), types.Float64Value(1.7e308)})}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.Float64Value(1.7e308)),
+			},
+		},
 	}
 
 	util.UnitTests(testCases, resultData, slicefunc.NewMedianFunction(), test)

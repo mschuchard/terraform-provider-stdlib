@@ -96,7 +96,7 @@ func (*replaceDataSource) ValidateConfig(ctx context.Context, req datasource.Val
 	}
 
 	// return if endIndex or list is unknown
-	if state.EndIndex.IsUnknown() || state.ListParam.IsUnknown() {
+	if !util.IsFullyKnown(ctx, state.ListParam, state.ReplaceValues, state.Index, state.EndIndex) {
 		return
 	}
 
@@ -104,7 +104,8 @@ func (*replaceDataSource) ValidateConfig(ctx context.Context, req datasource.Val
 	var listParam, replaceValues []string
 	resp.Diagnostics.Append(state.ListParam.ElementsAs(ctx, &listParam, false)...)
 	resp.Diagnostics.Append(state.ReplaceValues.ElementsAs(ctx, &replaceValues, false)...)
-	index := int(state.Index.ValueInt64())
+	// clamp to just beyond the list length so that out of range values cannot overflow
+	index := int(min(state.Index.ValueInt64(), int64(len(listParam))+1))
 
 	// determine end_index
 	var endIndex int
@@ -113,7 +114,7 @@ func (*replaceDataSource) ValidateConfig(ctx context.Context, req datasource.Val
 		endIndex = index + len(replaceValues)
 	} else {
 		// ...so add one to the endIndex since TF list begins at 0 and not 1
-		endIndex = int(state.EndIndex.ValueInt64()) + 1
+		endIndex = int(min(state.EndIndex.ValueInt64(), int64(len(listParam)))) + 1
 	}
 
 	// determine if end index is out of bounds for slice
@@ -123,6 +124,17 @@ func (*replaceDataSource) ValidateConfig(ctx context.Context, req datasource.Val
 			"Invalid Value",
 			"The index at which to replace the values added to the length of the replacement values (i.e. 'endIndex') cannot be greater than the length of the list where the values will be replaced as that would be out of range.",
 		)
+		return
+	}
+
+	// determine if end index precedes the start index
+	if !state.EndIndex.IsNull() && endIndex <= index {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("end_index"),
+			"Invalid Value",
+			"The end index must be greater than or equal to the index.",
+		)
+		return
 	}
 }
 
@@ -139,7 +151,8 @@ func (*replaceDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	var listParam, replaceValues []string
 	resp.Diagnostics.Append(state.ListParam.ElementsAs(ctx, &listParam, false)...)
 	resp.Diagnostics.Append(state.ReplaceValues.ElementsAs(ctx, &replaceValues, false)...)
-	index := int(state.Index.ValueInt64())
+	// clamp to just beyond the list length so that out of range values cannot overflow
+	index := int(min(state.Index.ValueInt64(), int64(len(listParam))+1))
 
 	// determine end_index
 	var endIndex int
@@ -148,7 +161,7 @@ func (*replaceDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 		endIndex = index + len(replaceValues)
 	} else {
 		// ...so add one to the endIndex since TF list begins at 0 and not 1
-		endIndex = int(state.EndIndex.ValueInt64()) + 1
+		endIndex = int(min(state.EndIndex.ValueInt64(), int64(len(listParam)))) + 1
 	}
 
 	// determine if end index is out of bounds for slice
@@ -157,6 +170,16 @@ func (*replaceDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 			path.Root("endIndex"),
 			"Invalid Value",
 			"The index at which to replace the values added to the length of the replacement values cannot be greater than the length of the list where the values will be replaced as that would be out of range.",
+		)
+		return
+	}
+
+	// determine if end index precedes the start index
+	if !state.EndIndex.IsNull() && endIndex <= index {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("end_index"),
+			"Invalid Value",
+			"The end index must be greater than or equal to the index.",
 		)
 		return
 	}

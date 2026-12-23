@@ -105,24 +105,14 @@ func (*repeatFunction) Run(ctx context.Context, req function.RunRequest, resp *f
 		// convert to dynamic type
 		repeated = types.DynamicValue(repeatedTFString)
 	} else if list, ok := repeaterValue.(types.List); ok { // check if list type
-		// convert list to slice of string
-		var listValue []string
-		if diags := list.ElementsAs(ctx, &listValue, false); diags.HasError() {
-			resp.Error = function.FuncErrorFromDiags(ctx, diags)
-			return
-		}
-
 		// validate the length of the result
-		if exceedsMaxRepeatLength(len(listValue), count) {
+		if exceedsMaxRepeatLength(len(list.Elements()), count) {
 			resp.Error = function.NewArgumentFuncError(1, fmt.Sprintf("repeat: repeated result length cannot exceed %d", maxRepeatLength))
 			return
 		}
 
-		// repeat the slice value
-		repeatedList := slices.Repeat(listValue, count)
-
-		// convert to explicit list type
-		repeatedTFList, diags := types.ListValueFrom(ctx, types.StringType, repeatedList)
+		// repeat the elements and convert to explicit list type with the original element type
+		repeatedTFList, diags := types.ListValue(list.ElementType(ctx), slices.Repeat(list.Elements(), count))
 		if diags.HasError() {
 			resp.Error = function.FuncErrorFromDiags(ctx, diags)
 			return

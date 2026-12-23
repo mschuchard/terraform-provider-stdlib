@@ -47,7 +47,6 @@ func (*roundFunction) Definition(_ context.Context, _ function.DefinitionRequest
 func (*roundFunction) Run(ctx context.Context, req function.RunRequest, resp *function.RunResponse) {
 	// initialize input parameters
 	var inputNum *big.Float
-	var round float64
 	var evenVar []bool
 
 	resp.Error = req.Arguments.Get(ctx, &inputNum, &evenVar)
@@ -65,21 +64,23 @@ func (*roundFunction) Run(ctx context.Context, req function.RunRequest, resp *fu
 		return
 	}
 
-	// determine if even rounding is requested
-	if len(evenVar) > 0 && evenVar[0] {
-		// determine the even rounded integer
-		round = math.RoundToEven(float)
-	} else {
-		// determine the rounded integer
-		round = math.Round(float)
+	// truncate and determine the fractional distance with arbitrary precision
+	round, _ := inputNum.Int(nil)
+	fraction := new(big.Float).SetPrec(inputNum.Prec()).Sub(inputNum, new(big.Float).SetInt(round))
+	halfComparison := fraction.Abs(fraction).Cmp(big.NewFloat(0.5))
+
+	// round halfway values away from zero, unless even rounding is requested and the integer is already even
+	even := len(evenVar) > 0 && evenVar[0]
+	if halfComparison > 0 || (halfComparison == 0 && (!even || round.Bit(0) == 1)) {
+		round.Add(round, big.NewInt(int64(inputNum.Sign())))
 	}
 
 	// validate result
-	if round >= float64(math.MaxInt64) || round < float64(math.MinInt64) {
+	if !round.IsInt64() {
 		resp.Error = function.NewArgumentFuncError(0, "round: rounded input number is beyond the limits of int64")
 		return
 	}
-	result := int64(round)
+	result := round.Int64()
 
 	ctx = tflog.SetField(ctx, "round: round", result)
 

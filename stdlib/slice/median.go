@@ -67,7 +67,8 @@ func (*medianFunction) Run(ctx context.Context, req function.RunRequest, resp *f
 	// determine if length is even or odd
 	if len(list)%2 == 0 {
 		// even length so average the two middle index values of the sorted list
-		median = (list[midIndex-1] + list[midIndex]) / 2
+		// halve before adding so the sum cannot overflow float64
+		median = list[midIndex-1]/2 + list[midIndex]/2
 
 	} else {
 		// odd length so use the middle index value of the sorted list

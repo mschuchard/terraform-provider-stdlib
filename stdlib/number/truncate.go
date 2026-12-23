@@ -58,13 +58,13 @@ func (*truncateFunction) Run(ctx context.Context, req function.RunRequest, resp 
 		return
 	}
 
-	// determine the truncated integer
-	truncate := math.Trunc(float)
-	if truncate >= float64(math.MaxInt64) || truncate < float64(math.MinInt64) {
+	// determine the truncated integer with arbitrary precision (Int rounds toward zero)
+	truncate, _ := inputNum.Int(nil)
+	if !truncate.IsInt64() {
 		resp.Error = function.NewArgumentFuncError(0, "truncate: truncated input number is beyond the limits of int64")
 		return
 	}
-	result := int64(truncate)
+	result := truncate.Int64()
 
 	ctx = tflog.SetField(ctx, "truncate: truncated", result)
 

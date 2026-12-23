@@ -68,6 +68,14 @@ func TestModFunction(test *testing.T) {
 				Error:  function.NewArgumentFuncError(1, "mod: divisor is beyond the limits of float64"),
 			},
 		},
+		"large-integer-precision": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.NumberValue(new(big.Float).SetInt64(9007199254740993)), types.NumberValue(big.NewFloat(2))}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.Float64Value(1)),
+			},
+		},
 	}
 
 	util.UnitTests(testCases, resultData, numberfunc.NewModFunction(), test)

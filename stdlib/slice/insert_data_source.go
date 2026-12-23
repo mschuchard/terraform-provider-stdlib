@@ -87,7 +87,7 @@ func (*insertDataSource) ValidateConfig(ctx context.Context, req datasource.Vali
 	}
 
 	// return if list or index is unknown
-	if state.ListParam.IsUnknown() || state.Index.IsUnknown() {
+	if !util.IsFullyKnown(ctx, state.ListParam, state.InsertValues, state.Index) {
 		return
 	}
 

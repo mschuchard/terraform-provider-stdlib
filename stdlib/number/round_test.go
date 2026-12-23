@@ -75,6 +75,30 @@ func TestRoundFunction(test *testing.T) {
 				Error:  function.NewArgumentFuncError(0, "round: rounded input number is beyond the limits of int64"),
 			},
 		},
+		"negative-halfway-away-from-zero": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.Float64Value(-2.5), types.TupleValueMust([]attr.Type{}, []attr.Value{})}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.Int64Value(-3)),
+			},
+		},
+		"negative-halfway-to-even": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.Float64Value(-3.5), types.TupleValueMust([]attr.Type{types.BoolType}, []attr.Value{types.BoolValue(true)})}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.Int64Value(-4)),
+			},
+		},
+		"large-integer-precision": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.NumberValue(new(big.Float).SetInt64(9007199254740993)), types.TupleValueMust([]attr.Type{}, []attr.Value{})}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.Int64Value(9007199254740993)),
+			},
+		},
 	}
 
 	util.UnitTests(testCases, resultData, numberfunc.NewRoundFunction(), test)

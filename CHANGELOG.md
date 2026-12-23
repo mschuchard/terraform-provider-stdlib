@@ -1,4 +1,10 @@
 ### 2.4.2 (Next)
+- Return an error in legacy `mod`, `product`, and `replace` data sources for invalid inputs.
+- Return an error in legacy `round` data source when the result overflows `int64`.
+- Permit unknown values in legacy `insert`, `key_delete`, `keys_delete`, and `replace` data source inputs.
+- Preserve integer precision in `mod`, `round`, and `truncate` functions.
+- Fix overflow for large values in `median` function.
+- Support non-string lists in `repeat` function.
 - Fix 64-bit integer bound check in `round` and `truncate`.
 - Add overflow check in `factorial` function for input greater than 20.
 - Immediately validate input type conversion in `last_element` legacy function.

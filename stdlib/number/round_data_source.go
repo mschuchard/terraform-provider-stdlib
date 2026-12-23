@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	util "github.com/mschuchard/terraform-provider-stdlib/internal"
@@ -66,7 +67,18 @@ func (*roundDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	inputNum := state.Param.ValueFloat64()
 
 	// determine the rounded integer
-	round := int64(math.Round(inputNum))
+	rounded := math.Round(inputNum)
+
+	// validate result
+	if rounded >= float64(math.MaxInt64) || rounded < float64(math.MinInt64) {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("param"),
+			"Invalid Value",
+			"The rounded input number is beyond the limits of int64",
+		)
+		return
+	}
+	round := int64(rounded)
 
 	// provide debug logging
 	ctx = tflog.SetField(ctx, "stdlib_round_result", round)

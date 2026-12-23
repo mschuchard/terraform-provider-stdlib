@@ -2,6 +2,7 @@ package multiple_test
 
 import (
 	"math"
+	"math/big"
 	"strings"
 	"testing"
 
@@ -191,6 +192,14 @@ func TestRepeatFunction(test *testing.T) {
 			Expected: function.RunResponse{
 				Error:  function.NewArgumentFuncError(1, "repeat: repeated result length cannot exceed 1048576"),
 				Result: resultData,
+			},
+		},
+		"list-number-double": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.DynamicValue(types.ListValueMust(types.NumberType, []attr.Value{types.NumberValue(big.NewFloat(1)), types.NumberValue(big.NewFloat(2))})), types.Int32Value(2)}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.DynamicValue(types.ListValueMust(types.NumberType, []attr.Value{types.NumberValue(big.NewFloat(1)), types.NumberValue(big.NewFloat(2)), types.NumberValue(big.NewFloat(1)), types.NumberValue(big.NewFloat(2))}))),
 			},
 		},
 	}

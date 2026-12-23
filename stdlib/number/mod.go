@@ -76,7 +76,16 @@ func (*modFunction) Run(ctx context.Context, req function.RunRequest, resp *func
 	}
 
 	// determine the modulus
-	modulus := math.Mod(floatDividend, floatDivisor)
+	var modulus float64
+	if dividend.IsInt() && divisor.IsInt() {
+		// use arbitrary precision for integers since float64 cannot exactly represent all of them
+		integerDividend, _ := dividend.Int(nil)
+		integerDivisor, _ := divisor.Int(nil)
+		// Rem is truncated division, so the sign of the result matches math.Mod
+		modulus, _ = new(big.Int).Rem(integerDividend, integerDivisor).Float64()
+	} else {
+		modulus = math.Mod(floatDividend, floatDivisor)
+	}
 	ctx = tflog.SetField(ctx, "mod: modulus", modulus)
 
 	// store the result as a float64

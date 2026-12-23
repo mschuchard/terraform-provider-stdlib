@@ -51,6 +51,14 @@ func TestTruncateFunction(test *testing.T) {
 				Error:  function.NewArgumentFuncError(0, "truncate: truncated input number is beyond the limits of int64"),
 			},
 		},
+		"large-integer-precision": {
+			Request: function.RunRequest{
+				Arguments: function.NewArgumentsData([]attr.Value{types.NumberValue(new(big.Float).SetInt64(9007199254740993))}),
+			},
+			Expected: function.RunResponse{
+				Result: function.NewResultData(types.Int64Value(9007199254740993)),
+			},
+		},
 	}
 
 	util.UnitTests(testCases, resultData, numberfunc.NewTruncateFunction(), test)

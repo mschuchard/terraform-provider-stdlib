@@ -61,8 +61,8 @@ func (*transposeFunction) Run(ctx context.Context, req function.RunRequest, resp
 	for _, key := range sortedKeys {
 		value := inputMap[key]
 		// validate that the value is not already present in the transposed map
-		if _, exists := transposedMap[value]; exists {
-			tflog.Warn(ctx, "transpose: duplicate value found in input map; only the last occurrence will exist in the transposed map", map[string]any{"duplicate_value": value})
+		if overwrittenKey, exists := transposedMap[value]; exists {
+			tflog.Warn(ctx, "transpose: multiple input keys share a value; the lexicographically later key overwrites the earlier key in the transposed map", map[string]any{"duplicate_value": value, "overwritten_key": overwrittenKey, "overwriting_key": key})
 		}
 		// store the transposed key-value pair in the new map
 		transposedMap[value] = key

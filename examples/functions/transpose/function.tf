@@ -4,4 +4,4 @@ provider::stdlib::transpose({"hello" = "world", "foo" = "bar"})
 
 # Transpose a map of strings with duplicate values:
 provider::stdlib::transpose({"hello" = "world", "foo" = "bar", "baz" = "bar"})
-# result => {"world" = "hello", "bar" = "baz"}
+# result => {"world" = "hello", "bar" = "foo"}

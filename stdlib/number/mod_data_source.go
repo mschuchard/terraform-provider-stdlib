@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	util "github.com/mschuchard/terraform-provider-stdlib/internal"
@@ -70,6 +71,16 @@ func (*modDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp
 	// initialize input numbers
 	dividend := state.Dividend.ValueFloat64()
 	divisor := state.Divisor.ValueFloat64()
+
+	// validate input parameters
+	if divisor == 0 {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("divisor"),
+			"Invalid Value",
+			"The divisor cannot be zero",
+		)
+		return
+	}
 
 	// determine the remainder
 	remainder := math.Mod(dividend, divisor)

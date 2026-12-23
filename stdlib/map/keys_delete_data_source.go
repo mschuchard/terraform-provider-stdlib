@@ -77,7 +77,7 @@ func (*keysDeleteDataSource) ValidateConfig(ctx context.Context, req datasource.
 	}
 
 	// return if map or key is unknown
-	if state.Keys.IsUnknown() || state.Map.IsUnknown() {
+	if !util.IsFullyKnown(ctx, state.Keys, state.Map) {
 		return
 	}
 
