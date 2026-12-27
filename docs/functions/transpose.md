@@ -8,7 +8,7 @@ description: |-
 
 # function: transpose
 
-Return a map of key value pairs where the keys and values are swapped. The input map must be single-level and contain string type values. This is analogous to the core function `transpose`, but for `map(string)` instead of `map(list(string))`. If a value is repeated in the input map, then the return will contain only the last occurrence by standard Terraform lexicographical ordering. A warning is emitted in this situation.
+Return a map of key value pairs where the keys and values are swapped. The input map must be single-level and contain string type values. This is analogous to the core function `transpose`, but for `map(string)` instead of `map(list(string))`. If a value is repeated in the input map, then the return will contain only the last occurrence by standard Terraform lexicographical ordering. A warning is written to the provider log in this situation (visible only when `TF_LOG` is set), and is not displayed as a Terraform diagnostic.
 
 ## Example Usage
 
@@ -19,7 +19,7 @@ provider::stdlib::transpose({"hello" = "world", "foo" = "bar"})
 
 # Transpose a map of strings with duplicate values:
 provider::stdlib::transpose({"hello" = "world", "foo" = "bar", "baz" = "bar"})
-# result => {"world" = "hello", "bar" = "baz"}
+# result => {"world" = "hello", "bar" = "foo"}
 ```
 
 ## Signature

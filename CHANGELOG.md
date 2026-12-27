@@ -1,4 +1,4 @@
-### 2.4.2 (Next)
+### 2.4.2
 - Return an error in legacy `mod`, `product`, and `replace` data sources for invalid inputs.
 - Return an error in legacy `round` data source when the result overflows `int64`.
 - Permit unknown values in legacy `insert`, `key_delete`, `keys_delete`, and `replace` data source inputs.
